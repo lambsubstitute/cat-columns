@@ -1,122 +1,83 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useReducer, useEffect } from 'react';
+import Board from './components/Board.jsx';
+import NextPiece from './components/NextPiece.jsx';
+import ScorePanel from './components/ScorePanel.jsx';
+import GameOverlay from './components/GameOverlay.jsx';
+import { gameReducer, INITIAL_STATE } from './game/gameReducer.js';
+import { getSpeed } from './game/constants.js';
+import { useInterval } from './hooks/useInterval.js';
+import './App.css';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [state, dispatch] = useReducer(gameReducer, INITIAL_STATE);
+
+  useInterval(
+    () => dispatch({ type: 'TICK' }),
+    state.status === 'playing' ? getSpeed(state.level) : null
+  );
+
+  useEffect(() => {
+    const handleKey = (e) => {
+      switch (e.key) {
+        case 'ArrowLeft':
+          e.preventDefault();
+          dispatch({ type: 'MOVE_LEFT' });
+          break;
+        case 'ArrowRight':
+          e.preventDefault();
+          dispatch({ type: 'MOVE_RIGHT' });
+          break;
+        case 'ArrowUp':
+          e.preventDefault();
+          dispatch({ type: 'CYCLE_UP' });
+          break;
+        case 'ArrowDown':
+          e.preventDefault();
+          dispatch({ type: 'TICK' });
+          break;
+        case ' ':
+          e.preventDefault();
+          if (state.status === 'playing') dispatch({ type: 'HARD_DROP' });
+          break;
+        case 'p':
+        case 'P':
+          dispatch({ type: 'PAUSE' });
+          break;
+        case 'Enter':
+          if (state.status !== 'playing') dispatch({ type: 'START_GAME' });
+          break;
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [state.status]);
+
+  const handleOverlayAction = () => {
+    if (state.status === 'paused') {
+      dispatch({ type: 'PAUSE' });
+    } else {
+      dispatch({ type: 'START_GAME' });
+    }
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="app">
+      <h1 className="game-title">😸 Cat Columns</h1>
+      <div className="game-area">
+        <div className="board-wrapper">
+          <Board board={state.board} piece={state.piece} flashCells={state.flashCells} />
+          <GameOverlay status={state.status} score={state.score} onStart={handleOverlayAction} />
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+        <div className="sidebar">
+          <NextPiece faces={state.nextFaces} />
+          <ScorePanel
+            score={state.score}
+            highScore={state.highScore}
+            level={state.level}
+            chain={state.chain}
+          />
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      </div>
+    </div>
+  );
 }
-
-export default App
